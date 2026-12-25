@@ -1,14 +1,35 @@
-# Welcome to your Lovable project
+# Code Quest Live Arena
+
+Build a completely new website from scratch called **MYSTERY OUTPUT**, a fully functional multiplayer coding quiz platform.
+
+Create a modern gaming interface with a premium wine, beige and dark colour theme.
+
+Include:
+- Separate Admin Login and Player Login.
+- Admin dashboard with Create Room, unique Join Code generation, player monitoring and game controls.
+- Player login using name and Join Code.
+- Four programming languages: SQL, Python, C and Java.
+- Four challenge decks: Output Hunter, Bug Buster, Code Detective and Reverse Engineer.
+- 28 questions per player: 7 questions from each theme, based on their selected language.
+- Four MCQ options, easy/moderate/hard difficulty and a 30-second timer per question.
+- One Joker hint per challenge theme.
+- Automatic scoring, answer validation and progress tracking.
+- Real-time leaderboard, achievements and top-three winner announcement.
+- Database integration, secure authentication and multiplayer synchronization.
+
+Make every feature fully functional, not just a visual prototype. Ensure multiple players can join and play simultaneously. Build a responsive website with smooth animations, interactive cards and a polished user experience. Test the complete flow from admin room creation to player login, gameplay and final leaderboard. but i need the website with great functinality
 
 This project was built with [Lovable](https://lovable.dev).
 
+**Live app**: https://code-quest-live-arena.lovable.app
+
 ## Build with Lovable
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+Continue developing this project in the [Lovable editor](https://lovable.dev/projects/dfe4467a-3ce4-4e3d-9429-f0a8a75bb6d0).
 
 - **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
+- **Stay in sync**: every change made in Lovable is committed straight to this repository.
+- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
 
 ## Development
 
@@ -20,10 +41,3 @@ cd <repository-name>
 npm i
 npm run dev
 ```
-
-## Built with
-
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
