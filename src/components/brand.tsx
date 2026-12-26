@@ -37,7 +37,7 @@ export function SiteHeader({ children }: { children?: ReactNode }) {
 }
 
 /** Reads "Dashboard" once the admin is signed in. */
-export const AdminLink = forwardRef<HTMLAnchorElement, Omit<ComponentPropsWithoutRef<"a">, "href">>((props, ref) => {
+export const AdminLink = forwardRef<HTMLAnchorElement, Omit<ComponentPropsWithoutRef<"a">, "href" | "target">>((props, ref) => {
   const { data: session } = lovable.auth.useSession();
   return (
     <Link to="/admin" ref={ref} {...props}>
