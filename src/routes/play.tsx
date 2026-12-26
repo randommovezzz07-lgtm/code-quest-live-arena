@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState, type FormEvent } from "react";
 import { z } from "zod";
 
-import { SiteHeader } from "@/components/brand";
+import { AdminLink, SiteHeader } from "@/components/brand";
 import { CodeInput } from "@/components/game/code-input";
 import { LanguagePicker } from "@/components/game/language-picker";
 import { Button } from "@/components/ui/button";
@@ -89,7 +89,7 @@ function Play() {
     <div className="min-h-screen">
       <SiteHeader>
         <Button asChild variant="ghost">
-          <Link to="/admin">Admin login</Link>
+          <AdminLink />
         </Button>
       </SiteHeader>
       <main className="mx-auto max-w-3xl px-4 pt-8 pb-20 sm:px-6">

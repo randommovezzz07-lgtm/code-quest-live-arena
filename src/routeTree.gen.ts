@@ -12,7 +12,10 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as PlayRouteImport } from './routes/play'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminTeamRouteImport } from './routes/admin.team'
 import { Route as RoomCodeRouteImport } from './routes/room.$code'
+import { Route as AdminRoomsRoomIdRouteImport } from './routes/admin.rooms.$roomId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth.$'
 
 const IndexRoute = IndexRouteImport.update({
@@ -30,10 +33,25 @@ const PlayRoute = PlayRouteImport.update({
   path: '/play',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminTeamRoute = AdminTeamRouteImport.update({
+  id: '/team',
+  path: '/team',
+  getParentRoute: () => AdminRoute,
+} as any)
 const RoomCodeRoute = RoomCodeRouteImport.update({
   id: '/room/$code',
   path: '/room/$code',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoomsRoomIdRoute = AdminRoomsRoomIdRouteImport.update({
+  id: '/rooms/$roomId',
+  path: '/rooms/$roomId',
+  getParentRoute: () => AdminRoute,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
@@ -43,37 +61,69 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
+  '/admin': typeof AdminRouteWithChildren
   '/play': typeof PlayRoute
+  '/admin/team': typeof AdminTeamRoute
   '/room/$code': typeof RoomCodeRoute
+  '/admin/': typeof AdminIndexRoute
+  '/admin/rooms/$roomId': typeof AdminRoomsRoomIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
   '/play': typeof PlayRoute
+  '/admin/team': typeof AdminTeamRoute
   '/room/$code': typeof RoomCodeRoute
+  '/admin': typeof AdminIndexRoute
+  '/admin/rooms/$roomId': typeof AdminRoomsRoomIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
+  '/admin': typeof AdminRouteWithChildren
   '/play': typeof PlayRoute
+  '/admin/team': typeof AdminTeamRoute
   '/room/$code': typeof RoomCodeRoute
+  '/admin/': typeof AdminIndexRoute
+  '/admin/rooms/$roomId': typeof AdminRoomsRoomIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/admin' | '/play' | '/room/$code' | '/api/auth/$'
+  fullPaths:
+    | '/'
+    | '/admin'
+    | '/play'
+    | '/admin/team'
+    | '/room/$code'
+    | '/admin/'
+    | '/admin/rooms/$roomId'
+    | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/play' | '/room/$code' | '/api/auth/$'
-  id: '__root__' | '/' | '/admin' | '/play' | '/room/$code' | '/api/auth/$'
+  to:
+    | '/'
+    | '/play'
+    | '/admin/team'
+    | '/room/$code'
+    | '/admin'
+    | '/admin/rooms/$roomId'
+    | '/api/auth/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/admin'
+    | '/play'
+    | '/admin/team'
+    | '/room/$code'
+    | '/admin/'
+    | '/admin/rooms/$roomId'
+    | '/api/auth/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AdminRoute: typeof AdminRoute
+  AdminRoute: typeof AdminRouteWithChildren
   PlayRoute: typeof PlayRoute
   RoomCodeRoute: typeof RoomCodeRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -102,12 +152,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlayRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/team': {
+      id: '/admin/team'
+      path: '/team'
+      fullPath: '/admin/team'
+      preLoaderRoute: typeof AdminTeamRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/room/$code': {
       id: '/room/$code'
       path: '/room/$code'
       fullPath: '/room/$code'
       preLoaderRoute: typeof RoomCodeRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/admin/rooms/$roomId': {
+      id: '/admin/rooms/$roomId'
+      path: '/rooms/$roomId'
+      fullPath: '/admin/rooms/$roomId'
+      preLoaderRoute: typeof AdminRoomsRoomIdRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/api/auth/$': {
       id: '/api/auth/$'
@@ -119,9 +190,23 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AdminRouteChildren {
+  AdminTeamRoute: typeof AdminTeamRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+  AdminRoomsRoomIdRoute: typeof AdminRoomsRoomIdRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminTeamRoute: AdminTeamRoute,
+  AdminIndexRoute: AdminIndexRoute,
+  AdminRoomsRoomIdRoute: AdminRoomsRoomIdRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AdminRoute: AdminRoute,
+  AdminRoute: AdminRouteWithChildren,
   PlayRoute: PlayRoute,
   RoomCodeRoute: RoomCodeRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,

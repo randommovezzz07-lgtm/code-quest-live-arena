@@ -46,6 +46,7 @@ export interface RoomSummary {
   code: string;
   status: RoomStatus;
   players: number;
+  maxPlayers: number;
   createdAt: string;
   winner: string | null;
 }

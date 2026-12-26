@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from "react";
 
+import { lovable } from "@/integrations/lovable-client";
 import { cn } from "@/lib/utils";
 
 export function LogoMark({ className }: { className?: string }) {
@@ -34,3 +35,14 @@ export function SiteHeader({ children }: { children?: ReactNode }) {
     </header>
   );
 }
+
+/** Reads "Dashboard" once the admin is signed in. */
+export const AdminLink = forwardRef<HTMLAnchorElement, Omit<ComponentPropsWithoutRef<"a">, "href">>((props, ref) => {
+  const { data: session } = lovable.auth.useSession();
+  return (
+    <Link to="/admin" ref={ref} {...props}>
+      {session ? "Dashboard" : "Admin login"}
+    </Link>
+  );
+});
+AdminLink.displayName = "AdminLink";

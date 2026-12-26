@@ -58,35 +58,65 @@ function roomClock(r: RoomRow): number {
   );
 }
 
-export async function listRooms(caller: Caller): Promise<RoomSummary[]> {
+export const ROOMS_PER_PAGE = 24;
+export async function listRooms(caller: Caller, offset: number): Promise<{ rooms: RoomSummary[]; next: number | null }> {
   await demand(caller, "admin");
-  const { data: rooms, error } = await caller.supabase
+  const { data: found, error } = await caller.supabase
     .from("rooms")
     .select("*")
     .order("created_at", { ascending: false })
     .order("id")
-    .limit(60);
+    .range(offset, offset + ROOMS_PER_PAGE);
   if (error) fail("rooms", error);
-  return Promise.all(
-    rooms.map(async (r) => {
-      const status = await settleStatus(r.id, r.status, roomClock(r));
-      const rows = await standings(r.id, ANSWER_ALL, 0);
-      return {
-        id: r.id,
-        name: r.name,
-        code: r.code,
-        status,
-        players: rows.length,
-        createdAt: r.created_at,
-        winner: status === "finished" ? (rows[0]?.name ?? null) : null,
-      };
-    }),
-  );
+  const rooms = found.slice(0, ROOMS_PER_PAGE);
+  const { data: counts, error: countError } = await supabaseAdmin
+    .from("rooms")
+    .select("id, players(count)")
+    .in(
+      "id",
+      rooms.map((r) => r.id),
+    )
+    .is("players.removed_at", null);
+  if (countError) fail("player counts", countError);
+  const seats = new Map(counts.map((c) => [c.id, c.players[0]?.count ?? 0]));
+  return {
+    next: found.length > ROOMS_PER_PAGE ? offset + ROOMS_PER_PAGE : null,
+    rooms: await Promise.all(
+      rooms.map(async (r) => {
+        const status = await settleStatus(r.id, r.status, roomClock(r));
+        const winner = status === "finished" ? (await standings(r.id, ANSWER_ALL, 0))[0] : undefined;
+        return {
+          id: r.id,
+          name: r.name,
+          code: r.code,
+          status,
+          players: seats.get(r.id) ?? 0,
+          maxPlayers: r.max_players,
+          createdAt: r.created_at,
+          winner: winner && winner.score > 0 ? winner.name : null,
+        };
+      }),
+    ),
+  };
+}
+
+export interface RoomSettings {
+  name: string;
+  maxPlayers: number;
+  allowLateJoin: boolean;
+}
+export async function updateRoom(caller: Caller, roomId: string, input: RoomSettings) {
+  await requireRoom(caller, roomId);
+  const { error } = await supabaseAdmin
+    .from("rooms")
+    .update({ name: input.name, max_players: input.maxPlayers, allow_late_join: input.allowLateJoin })
+    .eq("id", roomId);
+  if (error) fail("settings", error);
 }
 
 export async function createRoom(
   caller: Caller,
-  input: { name: string; maxPlayers: number; allowLateJoin: boolean },
+  input: RoomSettings,
 ): Promise<{ id: string; code: string }> {
   await demand(caller, "admin");
   for (let attempt = 0; attempt < 6; attempt++) {
@@ -158,6 +188,8 @@ export async function controlRoom(
   caller: Caller,
   roomId: string,
   action: RoomAction,
+  /** For "next": where the step the admin was looking at starts, so a second click cannot skip two. */
+  from?: number,
 ): Promise<{ ok: boolean; reason?: string }> {
   const room = await requireRoom(caller, roomId);
   if (action === "start") {
@@ -170,8 +202,9 @@ export async function controlRoom(
   if (action === "next") {
     if (room.status !== "live") return { ok: false, reason: "Resume the game first." };
     const elapsed = roomClock(room);
-    const left = Math.round(segmentAt(elapsed).end - elapsed);
-    if (left <= 0) return { ok: true };
+    const step = segmentAt(elapsed);
+    const left = Math.round(step.end - elapsed);
+    if (left <= 0 || (from !== undefined && from !== step.start)) return { ok: true };
     const { error } = await supabaseAdmin.rpc("skip_room", {
       p_room_id: roomId,
       p_ms: left,

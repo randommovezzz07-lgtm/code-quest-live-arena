@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, RotateCw } from "lucide-react";
 import { useRef, useState, type FormEvent, type PointerEvent } from "react";
 
-import { SiteHeader } from "@/components/brand";
+import { AdminLink, SiteHeader } from "@/components/brand";
 import { CodeBlock } from "@/components/code-block";
 import { DECK_ART, JOKER_ART } from "@/components/deck-art";
 import { CodeInput } from "@/components/game/code-input";
@@ -62,7 +62,7 @@ function Home() {
     <div className="min-h-screen overflow-x-clip">
       <SiteHeader>
         <Button asChild variant="ghost">
-          <Link to="/admin">Admin login</Link>
+          <AdminLink />
         </Button>
       </SiteHeader>
       <main>
@@ -120,9 +120,7 @@ function Home() {
             <Link to="/play" className="hover:text-foreground">
               Player login
             </Link>
-            <Link to="/admin" className="hover:text-foreground">
-              Admin login
-            </Link>
+            <AdminLink className="hover:text-foreground" />
           </nav>
         </div>
       </footer>

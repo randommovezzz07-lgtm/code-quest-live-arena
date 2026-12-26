@@ -5,6 +5,11 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const roomId = z.uuid();
+const settings = z.object({
+  name: z.string().trim().min(1).max(60),
+  maxPlayers: z.number().int().min(2).max(200),
+  allowLateJoin: z.boolean(),
+});
 
 export const getAdminAccess = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -16,25 +21,27 @@ export const getAdminAccess = createServerFn({ method: "GET" })
 
 export const getRooms = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .inputValidator((d) => z.object({ offset: z.number().int().min(0) }).parse(d))
+  .handler(async ({ context, data }) => {
     const { listRooms } = await import("./admin.server");
-    return listRooms(context);
+    return listRooms(context, data.offset);
   });
 
 export const addRoom = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) =>
-    z
-      .object({
-        name: z.string().trim().min(1).max(60),
-        maxPlayers: z.number().int().min(2).max(200),
-        allowLateJoin: z.boolean(),
-      })
-      .parse(d),
-  )
+  .inputValidator((d) => settings.parse(d))
   .handler(async ({ context, data }) => {
     const { createRoom } = await import("./admin.server");
     return createRoom(context, data);
+  });
+
+export const editRoom = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => settings.extend({ roomId }).parse(d))
+  .handler(async ({ context, data }) => {
+    const { updateRoom } = await import("./admin.server");
+    await updateRoom(context, data.roomId, data);
+    return { ok: true };
   });
 
 export const getRoomMonitor = createServerFn({ method: "GET" })
@@ -48,11 +55,17 @@ export const getRoomMonitor = createServerFn({ method: "GET" })
 export const runRoomAction = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) =>
-    z.object({ roomId, action: z.enum(["start", "pause", "resume", "next", "finish"]) }).parse(d),
+    z
+      .object({
+        roomId,
+        action: z.enum(["start", "pause", "resume", "next", "finish"]),
+        from: z.number().int().min(0).optional(),
+      })
+      .parse(d),
   )
   .handler(async ({ context, data }) => {
     const { controlRoom } = await import("./admin.server");
-    return controlRoom(context, data.roomId, data.action);
+    return controlRoom(context, data.roomId, data.action, data.from);
   });
 
 export const kickPlayer = createServerFn({ method: "POST" })
