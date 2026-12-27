@@ -1,5 +1,5 @@
 import { DECK_ART } from "@/components/deck-art";
-import { DECKS, type Segment, deckAt } from "@/lib/game-rules";
+import { DECKS, PER_DECK, type Segment, deckAt } from "@/lib/game-rules";
 
 /** The moments between questions: the opening count and each new deck. */
 export function Stage({ segment, leftMs }: { segment: Segment; leftMs: number }) {
@@ -26,7 +26,7 @@ export function Stage({ segment, leftMs }: { segment: Segment; leftMs: number })
         className="mx-auto w-48 animate-flip-in rounded-xl shadow-stock md:w-full"
       />
       <div className="animate-rise text-center [animation-delay:200ms] md:text-left">
-        <p className="text-muted-foreground">Deck {segment.position / 7 + 1} of 4, seven questions</p>
+        <p className="text-muted-foreground">Deck {segment.position / PER_DECK + 1} of 4, {PER_DECK} questions</p>
         <h1 className="mt-2 font-display text-6xl leading-[0.9] font-black uppercase sm:text-8xl">{DECKS[deck].name}</h1>
         <p className="mt-4 text-xl text-balance">{DECKS[deck].task}</p>
         <p className="mt-6 font-bold tabular-nums">First card in {seconds}</p>

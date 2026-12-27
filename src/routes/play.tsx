@@ -10,7 +10,7 @@ import { LanguagePicker } from "@/components/game/language-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getPlayerState, joinGame } from "@/lib/game.functions";
-import { normalizeCode, type Language } from "@/lib/game-rules";
+import { normalizeCode, TOTAL_QUESTIONS, type Language } from "@/lib/game-rules";
 import { dropSeat, lastSeat, saveSeat, type Seat } from "@/lib/player-session";
 
 const title = "Player login | Mystery Output";
@@ -133,7 +133,7 @@ function Play() {
             </div>
           </div>
           <div>
-            <p className="mb-4 font-bold">Your language, for all 28 questions</p>
+            <p className="mb-4 font-bold">Your language, for all {TOTAL_QUESTIONS} questions</p>
             <LanguagePicker value={language} onChange={setLanguage} />
             {note("language")}
           </div>

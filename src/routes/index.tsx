@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 
 const title = "Mystery Output, a live multiplayer coding quiz";
 const description =
-  "Join a room with a code and play 28 timed cards in SQL, Python, C or Java. Guess outputs, bust bugs and race the live leaderboard.";
+  "Join a room with a code and play 40 timed cards in SQL, Python, C or Java. Guess outputs, bust bugs and race the live leaderboard.";
 
 // The home route ships no og:image, so serve-time hosting can inject the
 // project's social preview (explicit og:image or latest screenshot).
@@ -85,7 +85,7 @@ function Home() {
         <section className="bg-card py-20" aria-labelledby="decks">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <h2 id="decks" className="font-display text-5xl font-black uppercase sm:text-6xl">
-              Four decks, seven cards each
+              Four decks, ten cards each
             </h2>
             <p className="mt-3 mb-10 text-lg text-muted-foreground">Turn one over to try a card.</p>
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">

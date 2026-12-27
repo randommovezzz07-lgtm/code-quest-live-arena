@@ -5,6 +5,7 @@ import { Podium } from "@/components/game/podium";
 import { Progress } from "@/components/game/progress";
 import { Standings } from "@/components/game/standings";
 import { Button } from "@/components/ui/button";
+import { TOTAL_QUESTIONS } from "@/lib/game-rules";
 import type { PlayerView } from "@/lib/game-types";
 
 export function Results({ view }: { view: PlayerView }) {
@@ -29,7 +30,7 @@ export function Results({ view }: { view: PlayerView }) {
             {[
               ["Place", mine ? `${mine.rank} of ${view.standings.length}` : "None"],
               ["Points", view.me.score.toLocaleString("en")],
-              ["Solved", `${view.me.correct} of 28`],
+              ["Solved", `${view.me.correct} of ${TOTAL_QUESTIONS}`],
             ].map(([k, v]) => (
               <div key={k} className="rounded-lg bg-secondary p-3">
                 <dt className="text-sm text-muted-foreground">{k}</dt>

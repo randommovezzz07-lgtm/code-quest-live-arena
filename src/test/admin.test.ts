@@ -33,7 +33,7 @@ describe("join links", () => {
 
 describe("the results file", () => {
   it("lists each player with their result", () => {
-    expect(resultsCsv([player("Ana")]).split("\r\n")[1]).toBe("1,Ana,SQL,450,3,5,28,2");
+    expect(resultsCsv([player("Ana")]).split("\r\n")[1]).toBe("1,Ana,SQL,450,3,5,40,2");
   });
   it("keeps a player's name from acting as a formula or breaking a column", () => {
     const line = (n: string) => resultsCsv([player(n)]).split("\r\n")[1] ?? "";

@@ -8,6 +8,13 @@
       "when": 1798170716877,
       "tag": "0000_create_quiz_platform",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798352229263,
+      "tag": "0001_deal_ten_questions_per_deck",
+      "breakpoints": true
     }
   ]
 }

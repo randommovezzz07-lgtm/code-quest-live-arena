@@ -3,11 +3,9 @@ import { Flag, Pause, Play, SkipForward } from "lucide-react";
 import { Confirm } from "@/components/admin/confirm";
 import { TimerRing } from "@/components/game/timer";
 import { Button } from "@/components/ui/button";
-import { DECK_KEYS, DECKS, deckAt, PER_DECK, TOTAL_QUESTIONS, type Segment } from "@/lib/game-rules";
+import { DECK_DIFFICULTIES, DECK_KEYS, DECKS, deckAt, PER_DECK, TOTAL_QUESTIONS, type Segment } from "@/lib/game-rules";
 import type { RoomMonitor } from "@/lib/game-types";
 import { cn } from "@/lib/utils";
-
-const DIFFICULTY = ["Easy", "Easy", "Easy", "Moderate", "Moderate", "Hard", "Hard"];
 
 export function ControlDeck({
   view,
@@ -47,7 +45,7 @@ export function ControlDeck({
           </h2>
           {(phase === "question" || phase === "reveal") && (
             <p className="mt-2 font-bold">
-              {DECKS[deckAt(position)].name}, {DIFFICULTY[position % PER_DECK]?.toLowerCase()}
+              {DECKS[deckAt(position)].name}, {DECK_DIFFICULTIES[position % PER_DECK]}
             </p>
           )}
           <p className="mt-1 text-muted-foreground" role="status">
@@ -87,7 +85,7 @@ export function ControlDeck({
             <p className={cn("mb-1 hidden truncate text-xs sm:block", deckAt(position) === deck ? "font-bold" : "text-muted-foreground")}>
               {DECKS[deck].name}
             </p>
-            <div className="grid grid-cols-7 gap-0.5 sm:gap-1">
+            <div className="grid grid-cols-10 gap-0.5 sm:gap-1">
               {Array.from({ length: PER_DECK }, (_, i) => {
                 const at = d * PER_DECK + i;
                 const done = at < position || (at === position && phase === "reveal");

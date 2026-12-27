@@ -19,8 +19,14 @@ export const DECK_KEYS = ["output", "bug", "detective", "reverse"] as const sati
 export type Difficulty = "easy" | "moderate" | "hard";
 export const BASE_POINTS: Record<Difficulty, number> = { easy: 100, moderate: 200, hard: 300 };
 
-export const PER_DECK = 7;
-export const TOTAL_QUESTIONS = 28;
+/** Every deck, in every language, in this order. The database function start_room deals the same. */
+export const DECK_DIFFICULTIES: readonly Difficulty[] = [
+  "easy", "easy", "easy",
+  "moderate", "moderate", "moderate", "moderate", "moderate",
+  "hard", "hard",
+];
+export const PER_DECK = 10;
+export const TOTAL_QUESTIONS = 40;
 /** Hide nothing: past every question. */
 export const ANSWER_ALL = TOTAL_QUESTIONS;
 export const COUNTDOWN_MS = 5_000;
@@ -126,7 +132,7 @@ export const ACHIEVEMENTS = {
   royal_run: { name: "Royal Run", text: "Solve 10 in a row" },
   hard_boiled: { name: "Hard Boiled", text: "Solve 5 hard questions" },
   poker_face: { name: "Poker Face", text: "Solve 5 in a deck without its Joker" },
-  clean_sweep: { name: "Clean Sweep", text: "Solve all 7 in a deck" },
+  clean_sweep: { name: "Clean Sweep", text: "Solve all 10 in a deck" },
   full_house: { name: "Full House", text: "Solve 4 or more in every deck" },
 } as const;
 export type AchievementKey = keyof typeof ACHIEVEMENTS;

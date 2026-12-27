@@ -6,24 +6,24 @@ import { GAME_MS } from "@/lib/game-rules";
 
 /** Calls `onRing` soon after anything in the room changes, at most once per `gap`. */
 export function useRoomRing(roomId: string | undefined, onRing: () => void, gap = 1_500) {
-  const ring = useRef(onRing);
+  // Read when a ring comes in, so a new gap never drops the live connection.
+  const latest = useRef({ onRing, gap });
   useEffect(() => {
-    ring.current = onRing;
+    latest.current = { onRing, gap };
   });
   const [connected, setConnected] = useState(false);
   useEffect(() => {
     if (!roomId) return;
     let last = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let joined = false;
     const fire = () => {
       if (timer) return;
       // A little spread keeps a full room from asking at the same instant.
-      const wait = Math.max(0, last + gap - Date.now()) + Math.random() * 200;
+      const wait = Math.max(0, last + latest.current.gap - Date.now()) + Math.random() * 200;
       timer = setTimeout(() => {
         timer = undefined;
         last = Date.now();
-        ring.current();
+        latest.current.onRing();
       }, wait);
     };
     const channel = supabase
@@ -31,16 +31,14 @@ export function useRoomRing(roomId: string | undefined, onRing: () => void, gap 
       .on("broadcast", { event: "changed" }, fire)
       .subscribe((status) => {
         setConnected(status === "SUBSCRIBED");
-        if (status !== "SUBSCRIBED") return;
-        // Rings missed while disconnected are not replayed.
-        if (joined) fire();
-        joined = true;
+        // Rings missed while not connected are not replayed.
+        if (status === "SUBSCRIBED") fire();
       });
     return () => {
       clearTimeout(timer);
       void supabase.removeChannel(channel);
     };
-  }, [roomId, gap]);
+  }, [roomId]);
   return connected;
 }
 

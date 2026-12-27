@@ -1,7 +1,7 @@
 import { Crown } from "lucide-react";
 import { useEffect, useRef } from "react";
 
-import { LANGUAGES } from "@/lib/game-rules";
+import { LANGUAGES, TOTAL_QUESTIONS } from "@/lib/game-rules";
 import type { Standing } from "@/lib/game-types";
 import { cn } from "@/lib/utils";
 
@@ -36,7 +36,7 @@ export function Podium({ rows }: { rows: Standing[] }) {
                 </p>
                 <p className="mt-2 font-display text-xl leading-none font-black tabular-nums sm:text-2xl">{r.score.toLocaleString("en")}</p>
                 <p className="mt-1 text-xs text-ink-soft">
-                  {LANGUAGES[r.language].name}, {r.correct} of 28
+                  {LANGUAGES[r.language].name}, {r.correct} of {TOTAL_QUESTIONS}
                 </p>
               </div>
               <div className={cn("grid place-items-start justify-center rounded-t-lg bg-primary pt-3", step)}>

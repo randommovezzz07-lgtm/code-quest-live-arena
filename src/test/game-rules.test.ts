@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   achievementsFor,
+  DECK_DIFFICULTIES,
   deckAt,
   elapsedAt,
   jokerRemovals,
@@ -22,11 +23,15 @@ const q = (n: number) => {
 };
 
 describe("the shared clock", () => {
-  it("runs 28 questions, 7 per deck, each for the full 30 seconds", () => {
-    expect(questions).toHaveLength(28);
+  it("runs 40 questions, 10 per deck, each for the full 30 seconds", () => {
+    expect(questions).toHaveLength(40);
     expect(new Set(questions.map((s) => s.end - s.start))).toEqual(new Set([30_000]));
     for (const deck of ["output", "bug", "detective", "reverse"])
-      expect(questions.filter((s) => deckAt(s.position) === deck)).toHaveLength(7);
+      expect(questions.filter((s) => deckAt(s.position) === deck)).toHaveLength(10);
+  });
+  it("gives every deck 3 easy, 5 moderate and 2 hard questions", () => {
+    const count = (d: string) => DECK_DIFFICULTIES.filter((x) => x === d).length;
+    expect([count("easy"), count("moderate"), count("hard")]).toEqual([3, 5, 2]);
   });
   it("stops while paused and carries on from the same moment", () => {
     const base = { startedMs: 1_000, pausedMs: 0, skippedMs: 0 };
@@ -43,7 +48,7 @@ describe("the shared clock", () => {
     expect(solutionVisible(3, s.end + 2_000)).toBe(true);
   });
   it("ends after the last question", () => {
-    expect(segmentAt(q(27).end + 60_000).phase).toBe("finished");
+    expect(segmentAt(q(39).end + 60_000).phase).toBe("finished");
   });
 });
 
@@ -88,7 +93,7 @@ describe("achievements", () => {
   const run = (n: number, from = 0): AnswerRecord[] =>
     Array.from({ length: n }, (_, i) => ({ position: from + i, correct: true, difficulty: "easy" }));
   it("rewards a full deck, and Poker Face only without that deck's Joker", () => {
-    const base = { answers: run(7), responseMs: 9_000, streak: 7 };
+    const base = { answers: run(10), responseMs: 9_000, streak: 10 };
     expect(achievementsFor({ ...base, jokerDecks: [] })).toEqual(
       expect.arrayContaining(["clean_sweep", "poker_face", "hot_hand"]),
     );

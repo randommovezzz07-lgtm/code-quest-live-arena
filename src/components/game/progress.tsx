@@ -31,7 +31,7 @@ export function Progress({ marks, className }: { marks: Mark[]; className?: stri
             <p className={cn("mb-1 hidden truncate text-xs sm:block", active ? "font-bold text-foreground" : "text-muted-foreground")}>
               {DECKS[deck].name}
             </p>
-            <div className="grid grid-cols-7 gap-0.5 sm:gap-1">
+            <div className="grid grid-cols-10 gap-0.5 sm:gap-1">
               {own.map((m, i) => (
                 <span key={i} title={WORD[m]} className={cn("h-3 rounded-[2px] transition-colors duration-500 sm:h-4", LOOK[m])} />
               ))}

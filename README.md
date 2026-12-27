@@ -10,7 +10,7 @@ Include:
 - Player login using name and Join Code.
 - Four programming languages: SQL, Python, C and Java.
 - Four challenge decks: Output Hunter, Bug Buster, Code Detective and Reverse Engineer.
-- 28 questions per player: 7 questions from each theme, based on their selected language.
+- 40 questions per player: 10 questions from each theme (3 easy, 5 moderate, 2 hard), based on their selected language.
 - Four MCQ options, easy/moderate/hard difficulty and a 30-second timer per question.
 - One Joker hint per challenge theme.
 - Automatic scoring, answer validation and progress tracking.
