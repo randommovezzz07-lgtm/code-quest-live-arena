@@ -86,7 +86,7 @@ export function QuestionCard({
                 picked !== null && !chosen && !q.solution && "opacity-55",
                 removed && "opacity-25",
                 q.solution && !right && !wrong && "opacity-45",
-                right && "bg-right text-primary-foreground",
+                right && "bg-solved text-primary-foreground",
                 wrong && "animate-shake bg-destructive text-destructive-foreground",
               )}
             >

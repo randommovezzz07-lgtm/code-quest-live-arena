@@ -13,7 +13,7 @@ import { ACHIEVEMENT_ICONS } from "@/components/game/achievements";
 import { Podium } from "@/components/game/podium";
 import { Button } from "@/components/ui/button";
 import { useAdminKey } from "@/hooks/use-admin";
-import { stamped, useRoomClock, useRoomRing } from "@/hooks/use-room";
+import { catchUp, stamped, useRoomClock, useRoomRing } from "@/hooks/use-room";
 import { addRoom, editRoom, getRoomMonitor, kickPlayer, runRoomAction } from "@/lib/admin.functions";
 import { ACHIEVEMENTS, segmentAt } from "@/lib/game-rules";
 import type { RoomMonitor } from "@/lib/game-types";
@@ -29,10 +29,12 @@ const isId = (s: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(
 function RoomPage() {
   const { roomId } = Route.useParams();
   const { key, signedIn } = useAdminKey();
+  const client = useQueryClient();
   const load = useServerFn(getRoomMonitor);
   const valid = isId(roomId);
+  const queryKey = [...key, "room", roomId];
   const query = useQuery({
-    queryKey: [...key, "room", roomId],
+    queryKey,
     queryFn: () => stamped(() => load({ data: { roomId } })),
     enabled: signedIn && valid,
     // Changes ring at once; this beat keeps who is away up to date.
@@ -41,7 +43,7 @@ function RoomPage() {
   });
   const { refetch } = query;
   const refresh = useCallback(() => refetch({ cancelRefetch: false }), [refetch]);
-  useRoomRing(query.data?.data?.room.id, () => void refresh(), 1_000);
+  useRoomRing(query.data?.data?.room.id, () => void catchUp(client, queryKey, refetch), 1_000);
 
   if (!valid || query.data?.data === null)
     return (

@@ -76,7 +76,7 @@ function Team() {
           </Button>
         </div>
         {note && (
-          <p role={note.ok ? "status" : "alert"} className={note.ok ? "mt-3 text-right-bright" : "mt-3 font-medium text-wine-bright"}>
+          <p role={note.ok ? "status" : "alert"} className={note.ok ? "mt-3 text-solved-bright" : "mt-3 font-medium text-wine-bright"}>
             {note.text}
           </p>
         )}

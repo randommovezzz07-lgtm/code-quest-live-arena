@@ -50,7 +50,7 @@ function paint(line: string, language: Language) {
     const style = comment
       ? "text-muted-foreground"
       : string
-        ? "text-right-bright"
+        ? "text-solved-bright"
         : blank
           ? "rounded-sm bg-wine-bright px-2 text-transparent"
           : number

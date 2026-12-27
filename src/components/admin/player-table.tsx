@@ -23,7 +23,7 @@ export function PlayerTable({
   const state = (p: MonitorPlayer) => {
     if (asking && p.answeredNow)
       return (
-        <span className="flex items-center gap-1.5 font-bold text-right-bright">
+        <span className="flex items-center gap-1.5 font-bold text-solved-bright">
           <Check className="size-4" aria-hidden="true" /> Answered
         </span>
       );

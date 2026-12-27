@@ -3,7 +3,7 @@ import type { Mark } from "@/lib/game-types";
 import { cn } from "@/lib/utils";
 
 const LOOK: Record<Mark, string> = {
-  correct: "bg-right-bright",
+  correct: "bg-solved-bright",
   wrong: "bg-wine-bright",
   missed: "bg-transparent ring-1 ring-inset ring-wine-bright",
   locked: "bg-paper",

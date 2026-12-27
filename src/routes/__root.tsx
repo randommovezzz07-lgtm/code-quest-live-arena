@@ -8,7 +8,7 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { AuthSessionProvider } from "@lovable.dev/lovable-auth-js";
 import { Toaster } from "@/components/ui/sonner";
@@ -17,6 +17,7 @@ import { lovable } from "@/integrations/lovable-client";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { isStalePage, refreshStalePage } from "../lib/stale-page";
 
 function NotFoundComponent() {
   return (
@@ -41,12 +42,22 @@ function NotFoundComponent() {
 }
 
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
-  console.error(error);
   const router = useRouter();
+  const stale = isStalePage(error);
+  const [stuck, setStuck] = useState(false);
   useEffect(() => {
+    if (stale && refreshStalePage()) return;
+    setStuck(true);
+    console.error(error);
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
-  }, [error]);
+  }, [error, stale]);
 
+  if (stale && !stuck)
+    return (
+      <div className="grid min-h-screen place-items-center bg-background px-4" role="status">
+        <p className="text-muted-foreground">Loading the latest version</p>
+      </div>
+    );
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
@@ -59,6 +70,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => {
+              if (stale) return window.location.reload();
               router.invalidate();
               reset();
             }}

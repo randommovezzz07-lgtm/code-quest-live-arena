@@ -65,8 +65,8 @@
   --color-ink-soft: var(--ink-soft);
   --color-wine: var(--wine);
   --color-wine-bright: var(--wine-bright);
-  --color-right: var(--right);
-  --color-right-bright: var(--right-bright);
+  --color-solved: var(--solved);
+  --color-solved-bright: var(--solved-bright);
   --shadow-stock: var(--shadow-card);
   --font-display: "Big Shoulders Display", "Arial Narrow", sans-serif;
   --font-sans: "Hanken Grotesk", system-ui, sans-serif;
@@ -109,8 +109,8 @@
   --ink-soft: oklch(0.4 0.04 25);
   --wine: oklch(0.4 0.14 15);
   --wine-bright: oklch(0.62 0.19 18);
-  --right: oklch(0.42 0.085 150);
-  --right-bright: oklch(0.74 0.11 145);
+  --solved: oklch(0.42 0.085 150);
+  --solved-bright: oklch(0.74 0.11 145);
   --shadow-card: 0 1px 0 oklch(0.98 0.02 85 / 0.5) inset, 0 14px 30px -12px oklch(0.06 0.02 12 / 0.9);
 }
 

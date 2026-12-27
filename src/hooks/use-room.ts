@@ -1,3 +1,4 @@
+import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -41,6 +42,15 @@ export function useRoomRing(roomId: string | undefined, onRing: () => void, gap 
     };
   }, [roomId, gap]);
   return connected;
+}
+
+/**
+ * Fetches the room as it is from now on. A request already on its way may have been answered before
+ * the change that called for this one, so it is left to finish and then asked again.
+ */
+export async function catchUp(client: QueryClient, queryKey: QueryKey, refetch: (o: { cancelRefetch: false }) => Promise<unknown>) {
+  if (client.isFetching({ queryKey, exact: true })) await refetch({ cancelRefetch: false });
+  await refetch({ cancelRefetch: false });
 }
 
 /** The room's clock on this screen. `at` is the performance.now() moment that `elapsedMs` was true. */

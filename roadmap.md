@@ -1,10 +1,8 @@
 # Roadmap
 
-Written, not yet tried in the running app:
-- Question bank (144, code-checked), rooms, players, answers, achievements
-- Game clock in step, scoring (unit tested), player login, lobby, play, leaderboard, podium
-- Admin login page, rooms dashboard, live room page (join code, QR, controls, monitoring, results file), room settings
-- Admin team page for the owner (invitation emails need the published address)
+Tried in the running app with one admin and four players (one on a phone-sized screen), all 28 questions:
+- Create room, join code, joining, start, pause, resume, skipping, Joker, scoring, leaderboard, podium, results file
+- A page file that is refused refreshes the page by itself
 
 Open:
-- [ ] Test the full flow in a browser, signed in as an admin with several players at once, and on phones
+- [ ] Try inviting an admin by email on the published address (needs a real invited person)

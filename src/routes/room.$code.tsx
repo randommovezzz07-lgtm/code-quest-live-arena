@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { LogOut } from "lucide-react";
@@ -26,7 +26,8 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { stamped, useRoomClock, useRoomRing } from "@/hooks/use-room";
+import { catchUp, stamped, useRoomClock, useRoomRing } from "@/hooks/use-room";
+import { lovable } from "@/integrations/lovable-client";
 import { getPlayerState, leaveGame, sendAnswer, sendJoker } from "@/lib/game.functions";
 import { ACHIEVEMENTS, GRACE_MS, normalizeCode, segmentAt } from "@/lib/game-rules";
 import type { PlayerView } from "@/lib/game-types";
@@ -85,8 +86,13 @@ function Room() {
 
 function Table({ seat }: { seat: Seat }) {
   const fetchState = useServerFn(getPlayerState);
+  const client = useQueryClient();
+  // Settles that a player has no account; until it is known, every request first asks for a sign-in token.
+  lovable.auth.useSession();
   const [roomId, setRoomId] = useState<string>();
   const [lobby, setLobby] = useState(true);
+  // Before the query: it asks for its interval while it is being created.
+  const connected = useRef(false);
   const query = useQuery({
     queryKey: ["player", seat.token],
     queryFn: () => stamped(() => fetchState({ data: { token: seat.token } })),
@@ -100,8 +106,7 @@ function Table({ seat }: { seat: Seat }) {
     staleTime: 0,
   });
   const { refetch } = query;
-  const refresh = useCallback(() => void refetch({ cancelRefetch: false }), [refetch]);
-  const connected = useRef(false);
+  const refresh = useCallback(() => void catchUp(client, ["player", seat.token], refetch), [client, refetch, seat.token]);
   const live = useRoomRing(roomId, refresh, lobby ? 500 : 1_500);
   useEffect(() => {
     connected.current = live;
@@ -322,7 +327,7 @@ function Verdict({
       <p className="font-display text-3xl leading-none font-black uppercase">
         {solution.solved ? (
           <>
-            Solved <span className="text-right-bright">+{solution.points}</span>
+            Solved <span className="text-solved-bright">+{solution.points}</span>
           </>
         ) : answered ? (
           "Not this time"
