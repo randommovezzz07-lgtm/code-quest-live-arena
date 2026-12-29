@@ -6,14 +6,15 @@ import {
   CODE_ALPHABET,
   deckAt,
   elapsedAt,
+  isClosed,
   jokerRemovals,
   nextStreak,
   openQuestion,
   optionOrder,
   QUESTION_MS,
+  questionOrder,
   scoreAnswer,
   segmentAt,
-  solutionVisible,
   TIMELINE,
   TOTAL_QUESTIONS,
   type AchievementKey,
@@ -21,7 +22,7 @@ import {
   type Difficulty,
   type Language,
 } from "./game-rules";
-import type { Mark, PlayerState, QuestionView, RoomStatus, Standing } from "./game-types";
+import type { Mark, PlayerState, QuestionView, ReviewItem, RoomStatus, Standing } from "./game-types";
 
 interface Snapshot {
   now_ms: number;
@@ -43,13 +44,18 @@ interface Snapshot {
     paused_at_ms: number | null;
     paused_ms: number;
     skipped_ms: number;
+    finished_at: string | null;
   };
   answers: { position: number; question_id: string; choice: number; is_correct: boolean; points: number }[];
+  /** Positions already submitted without an answer because time ran out. */
+  blanks: number[];
   answered_decks: { position: number; difficulty: Difficulty }[];
   jokers: { deck: Deck; position: number; removed_options: number[] }[];
   achievements: { key: AchievementKey; position: number }[];
 }
 
+/** Stored as the choice when time ran out and nothing was picked. */
+const NO_ANSWER = -1;
 const QUESTION_STARTS = TIMELINE.filter((s) => s.phase === "question").map((s) => s.start);
 
 export async function hashToken(token: string): Promise<string> {
@@ -76,14 +82,21 @@ function fail(where: string, error: { message: string }): never {
 async function snapshot(token: string): Promise<Snapshot | null> {
   const { data, error } = await supabaseAdmin.rpc("player_snapshot", { p_token_hash: await hashToken(token) });
   if (error) fail("snapshot", error);
-  return data as unknown as Snapshot | null;
+  if (!data) return null;
+  const raw = data as unknown as Snapshot;
+  return {
+    ...raw,
+    answers: raw.answers.filter((a) => a.choice !== NO_ANSWER),
+    blanks: raw.answers.filter((a) => a.choice === NO_ANSWER).map((a) => a.position),
+  };
 }
 
 export function clockOf(room: Snapshot["room"], nowMs: number): number {
   if (room.started_ms === null) return 0;
   return elapsedAt(
     { startedMs: room.started_ms, pausedAtMs: room.paused_at_ms, pausedMs: room.paused_ms, skippedMs: room.skipped_ms },
-    nowMs,
+    // The clock stops for good when the game ends, so an early finish never reaches later questions.
+    room.finished_at ? Date.parse(room.finished_at) : nowMs,
   );
 }
 
@@ -95,16 +108,84 @@ export async function settleStatus(roomId: string, status: RoomStatus, elapsed: 
   return "finished";
 }
 
-async function questionAt(roomId: string, language: Language, position: number) {
+/** Submits every question that ran out of time without an answer: blank, for no points. */
+async function submitBlanks(snap: Snapshot, elapsed: number) {
+  const { player, room } = snap;
+  const due = questionOrder(player.id)
+    .map((dealt, position) => ({ dealt, position }))
+    .filter(
+      ({ position: p }) =>
+        isClosed(p, elapsed) && !snap.blanks.includes(p) && !snap.answers.some((a) => a.position === p),
+    );
+  if (due.length === 0) return;
+  const { data, error } = await supabaseAdmin
+    .from("room_questions")
+    .select("position, question_id")
+    .eq("room_id", room.id)
+    .eq("language", player.language)
+    .in(
+      "position",
+      due.map((d) => d.dealt),
+    );
+  if (error) fail("blanks", error);
+  const rows = due.flatMap(({ dealt, position }) => {
+    const question = data.find((q) => q.position === dealt);
+    if (!question) return [];
+    return {
+      player_id: player.id,
+      position,
+      question_id: question.question_id,
+      choice: NO_ANSWER,
+      is_correct: false,
+      points: 0,
+      response_ms: QUESTION_MS,
+    };
+  });
+  const { error: saveError } = await supabaseAdmin
+    .from("answers")
+    .upsert(rows, { onConflict: "player_id,position", ignoreDuplicates: true });
+  if (saveError) fail("blanks", saveError);
+}
+
+/** The question this player gets at `position`, in their own order. */
+async function questionAt(roomId: string, player: Snapshot["player"], position: number) {
   const { data, error } = await supabaseAdmin
     .from("room_questions")
     .select("question:questions(*)")
     .eq("room_id", roomId)
-    .eq("language", language)
-    .eq("position", position)
+    .eq("language", player.language)
+    .eq("position", questionOrder(player.id)[position] ?? position)
     .single();
   if (error) fail("question", error);
   return data.question;
+}
+
+/** Every question the game got to, with the player's answer and the right one. Only for finished games. */
+async function reviewOf(snap: Snapshot, reached: (position: number) => boolean): Promise<ReviewItem[]> {
+  const { data, error } = await supabaseAdmin
+    .from("room_questions")
+    .select("position, question:questions(*)")
+    .eq("room_id", snap.room.id)
+    .eq("language", snap.player.language);
+  if (error) fail("review", error);
+  // Games dealt under earlier rules had another length and were not shuffled.
+  if (data.length !== TOTAL_QUESTIONS) return [];
+  return questionOrder(snap.player.id).flatMap((dealt, position) => {
+    const q = data.find((d) => d.position === dealt)?.question;
+    if (!q || !reached(position)) return [];
+    const answer = snap.answers.find((a) => a.position === position);
+    return {
+      position,
+      prompt: q.prompt,
+      code: q.code,
+      optionsAreCode: q.options_are_code,
+      chosen: answer ? (q.options[answer.choice] ?? null) : null,
+      correct: q.options[q.correct_option] ?? "",
+      solved: answer?.is_correct ?? false,
+      points: answer?.points ?? 0,
+      explanation: q.explanation,
+    };
+  });
 }
 
 export async function standings(roomId: string, hideFrom: number, current: number) {
@@ -128,15 +209,20 @@ export async function playerState(token: string): Promise<PlayerState> {
   const seg = segmentAt(elapsed);
   const started = status !== "lobby";
   const over = status === "finished";
-  const shown = (position: number) => over || solutionVisible(position, elapsed);
+  const shown = (position: number) => over || isClosed(position, elapsed);
   const visible = snap.answers.filter((a) => shown(a.position));
   const reached = over ? TOTAL_QUESTIONS : started ? seg.position : 0;
   const hideFrom = over ? TOTAL_QUESTIONS : shown(reached) ? reached + 1 : reached;
   const asking = status === "live" && (seg.phase === "question" || seg.phase === "reveal");
 
-  const [rows, raw] = await Promise.all([
+  // Ended early: questions nobody reached are not mistakes.
+  const opened = (position: number) => elapsed >= (QUESTION_STARTS[position] ?? 0);
+
+  const [rows, raw, review] = await Promise.all([
     standings(room.id, hideFrom, reached),
-    asking ? questionAt(room.id, player.language, seg.position) : null,
+    asking ? questionAt(room.id, player, seg.position) : null,
+    over ? reviewOf(snap, opened) : null,
+    room.status === "live" ? submitBlanks(snap, elapsed) : null,
   ]);
 
   let question: QuestionView | null = null;
@@ -160,14 +246,7 @@ export async function playerState(token: string): Promise<PlayerState> {
         hint: here ? raw.hint : null,
         removed: here ? joker.removed_options.map((i) => order.indexOf(i)) : [],
       },
-      solution: shown(seg.position)
-        ? {
-            correct: order.indexOf(raw.correct_option),
-            solved: answer?.is_correct ?? false,
-            points: answer?.points ?? 0,
-            explanation: raw.explanation,
-          }
-        : null,
+      closed: shown(seg.position),
     };
   }
 
@@ -175,9 +254,9 @@ export async function playerState(token: string): Promise<PlayerState> {
     const answer = snap.answers.find((a) => a.position === position);
     if (!started) return "upcoming";
     if (shown(position)) {
-      if (answer) return answer.is_correct ? "correct" : "wrong";
-      // Ended early: questions nobody reached are not mistakes.
-      return over && elapsed < (QUESTION_STARTS[position] ?? 0) ? "upcoming" : "missed";
+      // Right or wrong is told with the correct answers, once the game is over.
+      if (answer) return !over ? "locked" : answer.is_correct ? "correct" : "wrong";
+      return opened(position) ? "missed" : "upcoming";
     }
     if (answer) return "locked";
     return position === seg.position && asking ? "current" : "upcoming";
@@ -216,6 +295,7 @@ export async function playerState(token: string): Promise<PlayerState> {
       .map((a) => ({ key: a.key, position: a.position })),
     standings: list,
     answeredNow: rows.filter((r) => r.answered_current).length,
+    review,
   };
 }
 
@@ -230,7 +310,7 @@ export async function submitAnswer(token: string, position: number, shownChoice:
   if (!open || open.position !== position) return { ok: false, reason: "Time ran out on that one." };
   if (snap.answers.some((a) => a.position === position)) return { ok: true };
 
-  const question = await questionAt(room.id, player.language, position);
+  const question = await questionAt(room.id, player, position);
   const choice = optionOrder(player.id, question.id)[shownChoice];
   const joker = snap.jokers.find((j) => j.position === position);
   if (choice === undefined || joker?.removed_options.includes(choice))
@@ -282,7 +362,7 @@ export async function playJoker(token: string, position: number): Promise<MoveRe
   const deck = deckAt(position);
   if (snap.jokers.some((j) => j.deck === deck))
     return { ok: false, reason: "This deck's Joker is already played." };
-  const question = await questionAt(room.id, player.language, position);
+  const question = await questionAt(room.id, player, position);
   const { error } = await supabaseAdmin.from("jokers").insert({
     player_id: player.id,
     deck,
@@ -298,24 +378,24 @@ const JOIN_ERRORS: Record<string, string> = {
   ROOM_FINISHED: "That game has already finished.",
   ROOM_STARTED: "That game has started and is closed to new players.",
   ROOM_FULL: "That room is full.",
-  NAME_TAKEN: "Someone in this room already has that name. Pick another.",
+  NAME_TAKEN: "That roll number is already in this room. Check it, or ask your host.",
 };
 export async function joinRoom(
   code: string,
-  name: string,
+  rollNumber: string,
   language: Language,
-): Promise<{ ok: true; token: string } | { ok: false; reason: string; field: "code" | "name" }> {
+): Promise<{ ok: true; token: string } | { ok: false; reason: string; field: "code" | "rollNumber" }> {
   const token = newToken();
   const { error } = await supabaseAdmin.rpc("join_room", {
     p_code: code,
-    p_name: name,
+    p_name: rollNumber,
     p_language: language,
     p_token_hash: await hashToken(token),
   });
   if (!error) return { ok: true, token };
   const reason = JOIN_ERRORS[error.message];
   if (!reason) fail("join", error);
-  return { ok: false, reason, field: error.message === "NAME_TAKEN" ? "name" : "code" };
+  return { ok: false, reason, field: error.message === "NAME_TAKEN" ? "rollNumber" : "code" };
 }
 
 export async function changeLanguage(token: string, language: Language): Promise<MoveResult> {
@@ -327,9 +407,11 @@ export async function changeLanguage(token: string, language: Language): Promise
   return { ok: true };
 }
 
-export async function leaveRoom(token: string): Promise<MoveResult> {
+export async function leaveRoom(token: string, lobbyOnly = false): Promise<MoveResult> {
   const snap = await snapshot(token);
   if (!snap || snap.player.removed_at || snap.room.status === "finished") return { ok: true };
+  if (lobbyOnly && snap.room.status !== "lobby")
+    return { ok: false, reason: "The game has started, so you kept your seat." };
   const { error } = await supabaseAdmin
     .from("players")
     .update({ removed_at: new Date().toISOString() })

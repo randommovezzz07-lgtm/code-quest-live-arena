@@ -7,12 +7,12 @@ import { CodeBlock } from "@/components/code-block";
 import { DECK_ART, JOKER_ART } from "@/components/deck-art";
 import { CodeInput } from "@/components/game/code-input";
 import { Button } from "@/components/ui/button";
-import { DECK_KEYS, DECKS, type Deck, type Language } from "@/lib/game-rules";
+import { DECK_KEYS, DECKS, QUESTION_MS, type Deck, type Language } from "@/lib/game-rules";
 import { cn } from "@/lib/utils";
 
 const title = "Mystery Output, a live multiplayer coding quiz";
 const description =
-  "Join a room with a code and play 40 timed cards in SQL, Python, C or Java. Guess outputs, bust bugs and race the live leaderboard.";
+  "Join a room with a code and play 32 timed cards in SQL, Python, C or Java. Guess outputs, bust bugs and race the live leaderboard.";
 
 // The home route ships no og:image, so serve-time hosting can inject the
 // project's social preview (explicit og:image or latest screenshot).
@@ -74,8 +74,8 @@ function Home() {
               Output
             </h1>
             <p className="mt-8 max-w-xl text-xl text-pretty">
-              A live coding quiz played like a card game. Everyone in the room gets the same card at the same moment, and
-              thirty seconds to read it.
+              A live coding quiz played like a card game. Everyone in the room plays against the same clock, with{" "}
+              {QUESTION_MS / 1000} seconds for each card.
             </p>
             <JoinStrip />
           </div>
@@ -85,7 +85,7 @@ function Home() {
         <section className="bg-card py-20" aria-labelledby="decks">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <h2 id="decks" className="font-display text-5xl font-black uppercase sm:text-6xl">
-              Four decks, ten cards each
+              Four decks, eight cards each
             </h2>
             <p className="mt-3 mb-10 text-lg text-muted-foreground">Turn one over to try a card.</p>
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -101,7 +101,7 @@ function Home() {
           <dl className="divide-y divide-border text-lg">
             {[
               ["Solve a card", "100 points for easy, 200 for moderate, 300 for hard."],
-              ["Be quick", "Up to half as much again, shrinking as the 30 seconds run down."],
+              ["Be quick", `Up to half as much again, shrinking as the ${QUESTION_MS / 1000} seconds run down.`],
               ["Keep going", "Each solve in a row adds another tenth, up to half."],
               ["Play the Joker", "One per deck. It removes two wrong answers and gives a hint, but the speed bonus is gone."],
             ].map(([k, v]) => (

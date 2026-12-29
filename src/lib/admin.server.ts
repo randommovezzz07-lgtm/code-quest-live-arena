@@ -53,6 +53,7 @@ function roomClock(r: RoomRow): number {
       paused_at_ms: ms(r.paused_at),
       paused_ms: r.paused_ms,
       skipped_ms: r.skipped_ms,
+      finished_at: r.finished_at,
     },
     Date.now(),
   );
@@ -193,7 +194,7 @@ export async function controlRoom(
 ): Promise<{ ok: boolean; reason?: string }> {
   const room = await requireRoom(caller, roomId);
   if (action === "start") {
-    const { error } = await supabaseAdmin.rpc("start_room", { p_room_id: roomId });
+    const { error } = await supabaseAdmin.rpc("start_game", { p_room_id: roomId });
     if (!error) return { ok: true };
     if (error.message === "NO_PLAYERS") return { ok: false, reason: "Wait for at least one player to join." };
     if (error.message === "ALREADY_STARTED") return { ok: false, reason: "This game has already started." };

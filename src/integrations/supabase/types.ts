@@ -451,6 +451,7 @@ export type Database = {
         Args: { p_expected_skipped: number; p_ms: number; p_room_id: string }
         Returns: boolean
       }
+      start_game: { Args: { p_room_id: string }; Returns: undefined }
       start_room: { Args: { p_room_id: string }; Returns: undefined }
     }
     Enums: {

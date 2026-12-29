@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-import { LANGUAGE_KEYS, normalizeCode, TOTAL_QUESTIONS } from "./game-rules";
+import { LANGUAGE_KEYS, normalizeCode, normalizeRoll, ROLL_NUMBER, TOTAL_QUESTIONS } from "./game-rules";
 
 const token = z.string().regex(/^[0-9a-f]{64}$/);
 const language = z.enum(LANGUAGE_KEYS);
@@ -12,14 +12,14 @@ export const joinGame = createServerFn({ method: "POST" })
     z
       .object({
         code: z.string().transform(normalizeCode).pipe(z.string().length(6)),
-        name: z.string().trim().transform((s) => s.replace(/\s+/g, " ")).pipe(z.string().min(1).max(24)),
+        rollNumber: z.string().transform(normalizeRoll).pipe(z.string().regex(ROLL_NUMBER)),
         language,
       })
       .parse(d),
   )
   .handler(async ({ data }) => {
     const { joinRoom } = await import("./game.server");
-    return joinRoom(data.code, data.name, data.language);
+    return joinRoom(data.code, data.rollNumber, data.language);
   });
 
 export const getPlayerState = createServerFn({ method: "POST" })
@@ -51,8 +51,8 @@ export const setLanguage = createServerFn({ method: "POST" })
   });
 
 export const leaveGame = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ token }).parse(d))
+  .inputValidator((d) => z.object({ token, lobbyOnly: z.boolean().optional() }).parse(d))
   .handler(async ({ data }) => {
     const { leaveRoom } = await import("./game.server");
-    return leaveRoom(data.token);
+    return leaveRoom(data.token, data.lobbyOnly);
   });

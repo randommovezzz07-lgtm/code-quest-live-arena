@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { z } from "zod";
 
 import { AccountMenu } from "@/components/admin/account-menu";
-import { SiteHeader } from "@/components/brand";
+import { BackHome, SiteHeader } from "@/components/brand";
 import { DECK_ART } from "@/components/deck-art";
 import { Button } from "@/components/ui/button";
 import { useAccess } from "@/hooks/use-admin";
@@ -43,7 +43,7 @@ function Login() {
   const message = problem ?? failed;
   return (
     <div className="min-h-screen overflow-x-clip">
-      <SiteHeader>
+      <SiteHeader back={<BackHome />}>
         <Button asChild variant="ghost">
           <Link to="/play">Player login</Link>
         </Button>

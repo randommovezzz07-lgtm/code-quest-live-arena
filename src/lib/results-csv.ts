@@ -5,11 +5,13 @@ function cell(value: string | number): string {
   if (typeof value === "number") return String(value);
   // Players type their own names, and a spreadsheet would run one that starts like a formula.
   const safe = /^\s*[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  // Without this, a spreadsheet turns roll number 0012 into 12 and 21E05 into 2100000.
+  if (/^\d[\dE./-]*$/.test(safe)) return `"=""${safe}"""`;
   return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 export function resultsCsv(players: MonitorPlayer[]): string {
   const rows: (string | number)[][] = [
-    ["Rank", "Player", "Language", "Points", "Solved", "Answered", "Questions", "Achievements"],
+    ["Rank", "Roll Number", "Language", "Points", "Solved", "Answered", "Questions", "Achievements"],
     ...players.map((p) => [
       p.rank,
       p.name,

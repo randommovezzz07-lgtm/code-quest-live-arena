@@ -4,6 +4,7 @@ export type RoomStatus = "lobby" | "live" | "paused" | "finished";
 
 export interface Standing {
   id: string;
+  /** The roll number the player logged in with. */
   name: string;
   language: Language;
   score: number;
@@ -23,7 +24,20 @@ export interface QuestionView {
   optionsAreCode: boolean;
   choice: number | null;
   joker: { state: "ready" | "here" | "spent"; hint: string | null; removed: number[] };
-  solution: { correct: number; solved: boolean; points: number; explanation: string } | null;
+  /** Time is up and the answer, or the blank, is final. */
+  closed: boolean;
+}
+export interface ReviewItem {
+  position: number;
+  prompt: string;
+  code: string;
+  optionsAreCode: boolean;
+  /** The player's own answer, null when time ran out. */
+  chosen: string | null;
+  correct: string;
+  solved: boolean;
+  points: number;
+  explanation: string;
 }
 export interface PlayerView {
   kind: "ok";
@@ -37,6 +51,8 @@ export interface PlayerView {
   achievements: { key: AchievementKey; position: number }[];
   standings: Standing[];
   answeredNow: number;
+  /** The correct answers, sent only once the game has ended. */
+  review: ReviewItem[] | null;
 }
 export type PlayerState = PlayerView | { kind: "gone" } | { kind: "removed" };
 

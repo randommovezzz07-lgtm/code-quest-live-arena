@@ -7,11 +7,11 @@ Create a modern gaming interface with a premium wine, beige and dark colour them
 Include:
 - Separate Admin Login and Player Login.
 - Admin dashboard with Create Room, unique Join Code generation, player monitoring and game controls.
-- Player login using name and Join Code.
+- Player login using Roll Number and Join Code.
 - Four programming languages: SQL, Python, C and Java.
 - Four challenge decks: Output Hunter, Bug Buster, Code Detective and Reverse Engineer.
-- 40 questions per player: 10 questions from each theme (3 easy, 5 moderate, 2 hard), based on their selected language.
-- Four MCQ options, easy/moderate/hard difficulty and a 30-second timer per question.
+- 32 questions per player: 8 questions from each theme (2 easy, 4 moderate, 2 hard), based on their selected language.
+- Four MCQ options, easy/moderate/hard difficulty and a 25-second timer per question.
 - One Joker hint per challenge theme.
 - Automatic scoring, answer validation and progress tracking.
 - Real-time leaderboard, achievements and top-three winner announcement.

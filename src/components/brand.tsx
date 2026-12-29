@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
+import { ArrowLeft } from "lucide-react";
 import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from "react";
 
+import { Button } from "@/components/ui/button";
 import { lovable } from "@/integrations/lovable-client";
 import { cn } from "@/lib/utils";
 
@@ -19,18 +21,38 @@ export function LogoMark({ className }: { className?: string }) {
   );
 }
 
-export function SiteHeader({ children }: { children?: ReactNode }) {
+/** Goes inside the link or button that does the going back, left of the logo. */
+export const BackLabel = () => (
+  <>
+    <ArrowLeft />
+    <span className="max-sm:sr-only">Back</span>
+  </>
+);
+export function BackHome() {
+  return (
+    <Button asChild variant="ghost" className="-ml-3 px-3">
+      <Link to="/">
+        <BackLabel />
+      </Link>
+    </Button>
+  );
+}
+
+export function SiteHeader({ back, children }: { back?: ReactNode; children?: ReactNode }) {
   return (
     <header className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 py-4 sm:px-6">
-      <Link
-        to="/"
-        className="flex min-w-0 items-center gap-3 rounded-md focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring"
-      >
-        <LogoMark className="shrink-0" />
-        <span className="truncate font-display text-2xl leading-none font-black tracking-wide uppercase">
-          Mystery Output
-        </span>
-      </Link>
+      <div className="flex min-w-0 items-center gap-1 sm:gap-2">
+        {back}
+        <Link
+          to="/"
+          className="flex min-w-0 items-center gap-3 rounded-md focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring"
+        >
+          <LogoMark className="shrink-0" />
+          <span className="truncate font-display text-2xl leading-none font-black tracking-wide uppercase">
+            Mystery Output
+          </span>
+        </Link>
+      </div>
       <div className="flex items-center gap-2">{children}</div>
     </header>
   );

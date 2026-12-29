@@ -33,7 +33,13 @@ describe("join links", () => {
 
 describe("the results file", () => {
   it("lists each player with their result", () => {
-    expect(resultsCsv([player("Ana")]).split("\r\n")[1]).toBe("1,Ana,SQL,450,3,5,40,2");
+    expect(resultsCsv([player("Ana")]).split("\r\n")[1]).toBe("1,Ana,SQL,450,3,5,32,2");
+  });
+  it("keeps a roll number that looks like a number as typed", () => {
+    const line = (n: string) => resultsCsv([player(n)]).split("\r\n")[1] ?? "";
+    expect(line("0012")).toBe('1,"=""0012""",SQL,450,3,5,32,2');
+    expect(line("21E05")).toContain('"=""21E05"""');
+    expect(line("21CS001")).toContain("1,21CS001,SQL");
   });
   it("keeps a player's name from acting as a formula or breaking a column", () => {
     const line = (n: string) => resultsCsv([player(n)]).split("\r\n")[1] ?? "";

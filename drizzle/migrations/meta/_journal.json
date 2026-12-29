@@ -15,6 +15,13 @@
       "when": 1798352229263,
       "tag": "0001_deal_ten_questions_per_deck",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798504920428,
+      "tag": "0002_deal_eight_questions_per_deck",
+      "breakpoints": true
     }
   ]
 }

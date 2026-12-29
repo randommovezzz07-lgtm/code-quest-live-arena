@@ -1,4 +1,4 @@
-import { Check, Lock, X } from "lucide-react";
+import { Lock } from "lucide-react";
 import { useEffect } from "react";
 
 import { CodeBlock } from "@/components/code-block";
@@ -23,7 +23,7 @@ export function QuestionCard({
   open: boolean;
   onPick: (choice: number) => void;
 }) {
-  const canPick = open && picked === null && !q.solution;
+  const canPick = open && picked === null && !q.closed;
   useEffect(() => {
     if (!canPick) return;
     const press = (e: KeyboardEvent) => {
@@ -69,8 +69,6 @@ export function QuestionCard({
         {q.options.map((text, i) => {
           const removed = q.joker.removed.includes(i);
           const chosen = picked === i;
-          const right = q.solution?.correct === i;
-          const wrong = q.solution && chosen && !right;
           return (
             <button
               key={i}
@@ -82,12 +80,9 @@ export function QuestionCard({
               className={cn(
                 "grid min-h-16 animate-deal grid-cols-[2rem_minmax(0,1fr)_1.5rem] items-center gap-3 rounded-lg bg-paper px-4 py-3 text-left text-ink shadow-stock transition-[translate,background-color,color,opacity] duration-200 focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-wine-bright",
                 canPick && !removed && "hover:-translate-y-1.5 hover:bg-primary-foreground",
-                chosen && !q.solution && "-translate-y-1 bg-wine text-primary-foreground",
-                picked !== null && !chosen && !q.solution && "opacity-55",
+                chosen && "-translate-y-1 bg-wine text-primary-foreground",
+                !chosen && (picked !== null || q.closed) && "opacity-55",
                 removed && "opacity-25",
-                q.solution && !right && !wrong && "opacity-45",
-                right && "bg-solved text-primary-foreground",
-                wrong && "animate-shake bg-destructive text-destructive-foreground",
               )}
             >
               <span className="font-display text-3xl leading-none font-black">{LETTERS[i]}</span>
@@ -99,10 +94,8 @@ export function QuestionCard({
                 )}
               >
                 {text}
-                {right && <span className="sr-only"> (correct answer)</span>}
-                {wrong && <span className="sr-only"> (your answer, wrong)</span>}
               </span>
-              {right ? <Check className="size-6" /> : wrong ? <X className="size-6" /> : chosen ? <Lock className="size-5" /> : null}
+              {chosen && <Lock className="size-5" />}
             </button>
           );
         })}

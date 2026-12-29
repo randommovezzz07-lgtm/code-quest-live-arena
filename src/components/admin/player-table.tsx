@@ -35,7 +35,7 @@ export function PlayerTable({
       <TableHeader>
         <TableRow className="hover:bg-transparent">
           {started && <TableHead className="w-10">#</TableHead>}
-          <TableHead>Player</TableHead>
+          <TableHead>Roll Number</TableHead>
           {!over && <TableHead>Status</TableHead>}
           {started && <TableHead className="hidden text-right sm:table-cell">Solved</TableHead>}
           {started && <TableHead className="hidden text-right sm:table-cell">Answered</TableHead>}

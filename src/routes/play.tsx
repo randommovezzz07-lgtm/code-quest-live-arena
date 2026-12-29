@@ -4,17 +4,17 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState, type FormEvent } from "react";
 import { z } from "zod";
 
-import { AdminLink, SiteHeader } from "@/components/brand";
+import { AdminLink, BackHome, SiteHeader } from "@/components/brand";
 import { CodeInput } from "@/components/game/code-input";
 import { LanguagePicker } from "@/components/game/language-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getPlayerState, joinGame } from "@/lib/game.functions";
-import { normalizeCode, TOTAL_QUESTIONS, type Language } from "@/lib/game-rules";
+import { normalizeCode, normalizeRoll, ROLL_NUMBER, TOTAL_QUESTIONS, type Language } from "@/lib/game-rules";
 import { dropSeat, lastSeat, saveSeat, type Seat } from "@/lib/player-session";
 
 const title = "Player login | Mystery Output";
-const description = "Enter your name and the join code from your host, pick a language and take a seat.";
+const description = "Enter your roll number and the join code from your host, pick a language and take a seat.";
 
 export const Route = createFileRoute("/play")({
   validateSearch: z.object({ code: z.union([z.string(), z.number()]).transform(String).optional() }),
@@ -36,10 +36,10 @@ function Play() {
   const navigate = useNavigate();
   const join = useServerFn(joinGame);
   const check = useServerFn(getPlayerState);
-  const [name, setName] = useState("");
+  const [rollNumber, setRollNumber] = useState("");
   const [code, setCode] = useState(normalizeCode(search.code ?? ""));
   const [language, setLanguage] = useState<Language | null>(null);
-  const [error, setError] = useState<{ field: "name" | "code" | "language" | "form"; text: string } | null>(null);
+  const [error, setError] = useState<{ field: "rollNumber" | "code" | "language" | "form"; text: string } | null>(null);
   const [seat, setSeat] = useState<Seat | null>(null);
 
   // Offer the last seat only while its game can still be played.
@@ -60,10 +60,10 @@ function Play() {
   }, [check]);
 
   const enter = useMutation({
-    mutationFn: (v: { name: string; code: string; language: Language }) => join({ data: v }),
+    mutationFn: (v: { rollNumber: string; code: string; language: Language }) => join({ data: v }),
     onSuccess: (r, v) => {
       if (!r.ok) return setError({ field: r.field, text: r.reason });
-      saveSeat({ code: v.code, token: r.token, name: v.name });
+      saveSeat({ code: v.code, token: r.token, name: v.rollNumber });
       return navigate({ to: "/room/$code", params: { code: v.code } });
     },
     onError: () => setError({ field: "form", text: "We could not reach the game. Check your connection and try again." }),
@@ -71,12 +71,13 @@ function Play() {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const clean = name.trim().replace(/\s+/g, " ");
-    if (!clean) return setError({ field: "name", text: "Enter the name other players will see." });
+    if (!rollNumber) return setError({ field: "rollNumber", text: "Enter your roll number." });
+    if (!ROLL_NUMBER.test(rollNumber))
+      return setError({ field: "rollNumber", text: "Use only letters, numbers, dots, dashes and slashes." });
     if (code.length !== 6) return setError({ field: "code", text: "A join code has 6 letters and numbers." });
     if (!language) return setError({ field: "language", text: "Pick a language to play in." });
     setError(null);
-    enter.mutate({ name: clean, code, language });
+    enter.mutate({ rollNumber, code, language });
   };
   const note = (field: string) =>
     error?.field === field && (
@@ -87,7 +88,7 @@ function Play() {
 
   return (
     <div className="min-h-screen">
-      <SiteHeader>
+      <SiteHeader back={<BackHome />}>
         <Button asChild variant="ghost">
           <AdminLink />
         </Button>
@@ -110,19 +111,21 @@ function Play() {
         <form onSubmit={submit} noValidate className="mt-10 space-y-9">
           <div className="grid gap-8 sm:grid-cols-2">
             <div>
-              <label htmlFor="name" className="mb-2 block font-bold">
-                Your name
+              <label htmlFor="roll-number" className="mb-2 block font-bold">
+                Roll Number
               </label>
               <Input
-                id="name"
-                value={name}
+                id="roll-number"
+                value={rollNumber}
                 maxLength={24}
-                autoComplete="nickname"
-                onChange={(e) => setName(e.target.value)}
-                aria-invalid={error?.field === "name"}
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                onChange={(e) => setRollNumber(normalizeRoll(e.target.value))}
+                aria-invalid={error?.field === "rollNumber"}
                 className="h-14 text-lg sm:h-16"
               />
-              {note("name")}
+              {note("rollNumber")}
             </div>
             <div>
               <label htmlFor="code" className="mb-2 block font-bold">

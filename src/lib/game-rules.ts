@@ -19,21 +19,16 @@ export const DECK_KEYS = ["output", "bug", "detective", "reverse"] as const sati
 export type Difficulty = "easy" | "moderate" | "hard";
 export const BASE_POINTS: Record<Difficulty, number> = { easy: 100, moderate: 200, hard: 300 };
 
-/** Every deck, in every language, in this order. The database function start_room deals the same. */
-export const DECK_DIFFICULTIES: readonly Difficulty[] = [
-  "easy", "easy", "easy",
-  "moderate", "moderate", "moderate", "moderate", "moderate",
-  "hard", "hard",
-];
-export const PER_DECK = 10;
-export const TOTAL_QUESTIONS = 40;
+/** The database function start_game deals each deck exactly 2 easy, 4 moderate and 2 hard questions. */
+export const PER_DECK = 8;
+export const TOTAL_QUESTIONS = 32;
 /** Hide nothing: past every question. */
 export const ANSWER_ALL = TOTAL_QUESTIONS;
 export const COUNTDOWN_MS = 5_000;
 export const INTRO_MS = 6_000;
-export const QUESTION_MS = 30_000;
+export const QUESTION_MS = 25_000;
 export const REVEAL_MS = 9_000;
-/** Answers sent at the buzzer may land this late; the solution stays hidden until it has passed. */
+/** Answers sent at the buzzer may land this late; the question closes and scores count once it has passed. */
 export const GRACE_MS = 1_000;
 
 export function deckAt(position: number): Deck {
@@ -95,7 +90,8 @@ export function openQuestion(elapsed: number): { position: number; remainingMs: 
   if (s.phase === "reveal" && elapsed - s.start < GRACE_MS) return { position: s.position, remainingMs: 0 };
   return null;
 }
-export function solutionVisible(position: number, elapsed: number): boolean {
+/** Its answers are final. The correct option itself stays hidden until the game is over. */
+export function isClosed(position: number, elapsed: number): boolean {
   const s = segmentAt(elapsed);
   if (s.phase === "finished" || position < s.position) return true;
   return position === s.position && s.phase === "reveal" && elapsed - s.start >= GRACE_MS;
@@ -132,7 +128,7 @@ export const ACHIEVEMENTS = {
   royal_run: { name: "Royal Run", text: "Solve 10 in a row" },
   hard_boiled: { name: "Hard Boiled", text: "Solve 5 hard questions" },
   poker_face: { name: "Poker Face", text: "Solve 5 in a deck without its Joker" },
-  clean_sweep: { name: "Clean Sweep", text: "Solve all 10 in a deck" },
+  clean_sweep: { name: "Clean Sweep", text: `Solve all ${PER_DECK} in a deck` },
   full_house: { name: "Full House", text: "Solve 4 or more in every deck" },
 } as const;
 export type AchievementKey = keyof typeof ACHIEVEMENTS;
@@ -172,7 +168,7 @@ function deckClosers(answers: AnswerRecord[], jokerDecks: Deck[]): AchievementKe
   return solved >= 5 && !jokerDecks.includes(deck) ? ["poker_face"] : [];
 }
 
-// ---- Option order -----------------------------------------------------------
+// ---- Question and option order -----------------------------------------------------------
 function hash(seed: string): number {
   let h = 2166136261;
   for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
@@ -195,6 +191,18 @@ export function seededShuffle<T>(items: readonly T[], seed: string): T[] {
   }
   return out;
 }
+/**
+ * Each player meets the cards of a deck in their own order.
+ * At index `position` is the place in the room's deal of the card they get then.
+ */
+export function questionOrder(playerId: string): number[] {
+  return DECK_KEYS.flatMap((deck, d) =>
+    seededShuffle(
+      Array.from({ length: PER_DECK }, (_, i) => d * PER_DECK + i),
+      `${playerId}:${deck}`,
+    ),
+  );
+}
 /** Each player sees the options in their own order, so letters cannot be called across the room. */
 export function optionOrder(playerId: string, questionId: string): number[] {
   return seededShuffle([0, 1, 2, 3], `${playerId}:${questionId}`);
@@ -206,3 +214,7 @@ export function jokerRemovals(playerId: string, questionId: string, correct: num
 /** No look-alikes, and no E: in a link, "12E345" would be read as a number. */
 export const CODE_ALPHABET = "ABCDFGHJKMNPQRSTUVWXYZ23456789";
 export const normalizeCode = (raw: string) => raw.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+
+/** One spelling per roll number, so "21cs 001" and "21CS001" are the same player. */
+export const normalizeRoll = (raw: string) => raw.toUpperCase().replace(/\s+/g, "").slice(0, 24);
+export const ROLL_NUMBER = /^[A-Z0-9][A-Z0-9./_-]*$/;

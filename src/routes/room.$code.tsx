@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { LogOut } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
-import { SiteHeader } from "@/components/brand";
+import { BackLabel, SiteHeader } from "@/components/brand";
 import { ACHIEVEMENT_ICONS } from "@/components/game/achievements";
 import { Lobby } from "@/components/game/lobby";
 import { Progress } from "@/components/game/progress";
@@ -80,7 +80,7 @@ function Room() {
   useEffect(() => setSeat(findSeat(code)), [code]);
   if (seat === undefined) return <Loading />;
   if (seat === null)
-    return <Notice title="No seat here">This browser has not joined room {code}. Log in with your name and the code.</Notice>;
+    return <Notice title="No seat here">This browser has not joined room {code}. Log in with your roll number and the code.</Notice>;
   return <Table seat={seat} key={seat.token} />;
 }
 
@@ -135,7 +135,7 @@ function Table({ seat }: { seat: Seat }) {
     return <Loading />;
   }
   if (state?.kind === "removed")
-    return <Notice title="You left the table">You are no longer in this room. You can join again with another name or code.</Notice>;
+    return <Notice title="You left the table">You are no longer in this room. You can join again with another roll number or code.</Notice>;
   if (!view) return <Notice title="Room closed">The host has closed room {seat.code}.</Notice>;
   return <Game view={view} at={query.data.at} seat={seat} refresh={refresh} offline={query.isError} />;
 }
@@ -162,13 +162,15 @@ function Game({
   const settled = segment.phase === "reveal" && elapsed - segment.start > GRACE_MS + 60;
   const missing =
     view.status === "live" &&
-    ((segment.phase === "question" && !q) || (settled && !q?.solution) || segment.phase === "finished");
+    ((segment.phase === "question" && !q) || (settled && !q?.closed) || segment.phase === "finished");
   useEffect(() => {
     if (!missing) return;
     refresh();
     const id = setInterval(refresh, 700);
     return () => clearInterval(id);
   }, [missing, refresh]);
+
+  useTabWarning(view.status === "live");
 
   // Tell the player about achievements at the reveal, once each.
   const known = useRef<Set<string> | null>(null);
@@ -224,7 +226,15 @@ function Game({
 
   return (
     <div className="min-h-screen">
-      <SiteHeader>
+      <SiteHeader
+        back={
+          view.status === "lobby" ? (
+            <LobbyBack seat={seat} refresh={refresh} />
+          ) : view.status !== "finished" ? (
+            <GameBack />
+          ) : undefined
+        }
+      >
         <span className="hidden max-w-52 truncate text-muted-foreground sm:block">{view.room.name}</span>
         {view.status !== "finished" && <Leave seat={seat} />}
       </SiteHeader>
@@ -271,7 +281,7 @@ function Game({
                   ) : (
                     <div className="card-back h-[26rem] animate-pulse rounded-xl" role="status" aria-label="Dealing the next card" />
                   )}
-                  {q?.solution && <Verdict solution={q.solution} answered={q.choice !== null} />}
+                  {q?.closed && <Closed answered={q.choice !== null} />}
                 </div>
                 <aside className="space-y-6 lg:sticky lg:top-4">
                   <div className="hidden items-center gap-5 lg:flex">
@@ -315,28 +325,96 @@ function status(asking: boolean, locked: boolean, view: PlayerView): string {
   return n > 1 ? `Locked in. ${view.answeredNow} of ${n} have answered` : "Locked in";
 }
 
-function Verdict({
-  solution,
-  answered,
-}: {
-  solution: NonNullable<NonNullable<PlayerView["question"]>["solution"]>;
-  answered: boolean;
-}) {
+function Closed({ answered }: { answered: boolean }) {
   return (
     <div className="mt-4 animate-rise rounded-lg border border-border bg-card p-5" role="status">
       <p className="font-display text-3xl leading-none font-black uppercase">
-        {solution.solved ? (
-          <>
-            Solved <span className="text-solved-bright">+{solution.points}</span>
-          </>
-        ) : answered ? (
-          "Not this time"
-        ) : (
-          "Time ran out"
-        )}
+        {answered ? "Answer saved" : "Time ran out"}
       </p>
-      <p className="mt-2 text-lg text-pretty">{solution.explanation}</p>
+      <p className="mt-2 text-lg text-pretty">
+        {!answered && "This one was submitted without an answer. "}
+        The correct answers are shown when the game ends.
+      </p>
     </div>
+  );
+}
+
+/** Warns a player who comes back after switching to another tab during the game. */
+function useTabWarning(playing: boolean) {
+  const count = useRef(0);
+  useEffect(() => {
+    if (!playing) return;
+    let left = false;
+    const change = () => {
+      if (document.hidden) left = true;
+      else if (left) {
+        left = false;
+        count.current += 1;
+        toast.warning(`Warning ${count.current}: you left the game tab`, {
+          id: "tab-warning",
+          description: "Stay on this page until the game ends. The clock keeps running while you are away.",
+          duration: 10_000,
+        });
+      }
+    };
+    document.addEventListener("visibilitychange", change);
+    return () => document.removeEventListener("visibilitychange", change);
+  }, [playing]);
+}
+
+/** Nothing is at stake before the start, so going back frees the seat for another try at the login. */
+function LobbyBack({ seat, refresh }: { seat: Seat; refresh: () => void }) {
+  const navigate = useNavigate();
+  const leave = useServerFn(leaveGame);
+  const go = useMutation({
+    mutationFn: () => leave({ data: { token: seat.token, lobbyOnly: true } }),
+    onSuccess: (r) => {
+      if (!r.ok) {
+        toast(r.reason);
+        return refresh();
+      }
+      dropSeat(seat.code);
+      return navigate({ to: "/play", search: { code: seat.code } });
+    },
+    onError: () => toast.error("Could not go back. Try again."),
+  });
+  return (
+    <Button variant="ghost" className="-ml-3 px-3" disabled={go.isPending} onClick={() => go.mutate()}>
+      <BackLabel />
+    </Button>
+  );
+}
+
+/** Every way off the page during a game, the browser's own Back included, asks first and keeps the seat. */
+function GameBack() {
+  const { status, proceed, reset } = useBlocker({
+    shouldBlockFn: () => true,
+    enableBeforeUnload: false,
+    withResolver: true,
+  });
+  return (
+    <>
+      <Button asChild variant="ghost" className="-ml-3 px-3">
+        <Link to="/play">
+          <BackLabel />
+        </Link>
+      </Button>
+      <AlertDialog open={status === "blocked"} onOpenChange={(open) => !open && reset?.()}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Leave the game screen?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The game keeps running, and questions you miss count as unanswered. Your seat and points are kept, and you
+              can go back in from the player login.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep playing</AlertDialogCancel>
+            <AlertDialogAction onClick={() => proceed?.()}>Go back</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
 
@@ -347,7 +425,7 @@ function Leave({ seat }: { seat: Seat }) {
     mutationFn: () => leave({ data: { token: seat.token } }),
     onSuccess: () => {
       dropSeat(seat.code);
-      return navigate({ to: "/play" });
+      return navigate({ to: "/play", ignoreBlocker: true });
     },
     onError: () => toast.error("Could not leave the room. Try again."),
   });
